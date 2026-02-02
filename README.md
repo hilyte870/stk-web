@@ -25,15 +25,14 @@ This project is a web-native kart racing game built with Three.js and Cannon-es.
    npm run build
    ```
 
-## Deployment
+### Push to GitHub
+If you have created a repository at `https://github.com/hylite870/stk-web`, run:
 
-### Deploy to Vercel (Recommended)
-1. Install vercel CLI: `npm install -g vercel`
-2. Run `vercel` in the project root.
-3. Follow the prompts. It will automatically detect the Vite build settings.
-
-### Deploy to GitHub Pages
-1. Use the `vite-plugin-gh-pages` or follow the [Vite Guide for GitHub Pages](https://vitejs.dev/guide/static-deploy.html#github-pages).
+```bash
+git remote set-url origin https://github.com/hylite870/stk-web.git
+git branch -M main
+git push -u origin main
+```
 
 ## Controls
 - **W / Up Arrow**: Accelerate
