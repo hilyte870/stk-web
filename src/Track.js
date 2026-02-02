@@ -65,6 +65,36 @@ export class Track {
         startLine.rotation.x = -Math.PI / 2;
         startLine.position.set(radius, 0.1, 0);
         this.scene.add(startLine);
+
+        this.createGrandstand(radius + width + 5, 0, Math.PI / 2);
+    }
+
+    createGrandstand(x, z, rotation) {
+        const group = new THREE.Group();
+
+        // Base
+        const baseGeo = new THREE.BoxGeometry(10, 5, 20);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = 2.5;
+        group.add(base);
+
+        // Roof
+        const roofGeo = new THREE.BoxGeometry(12, 0.5, 22);
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0xcc0000 });
+        const roof = new THREE.Mesh(roofGeo, roofMat);
+        roof.position.y = 7;
+        group.add(roof);
+
+        // Pillars
+        const pillGeo = new THREE.CylinderGeometry(0.2, 0.2, 5);
+        const pillMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+        const p1 = new THREE.Mesh(pillGeo, pillMat); p1.position.set(4, 5, 9); group.add(p1);
+        const p2 = new THREE.Mesh(pillGeo, pillMat); p2.position.set(4, 5, -9); group.add(p2);
+
+        group.position.set(x, 0, z);
+        group.rotation.y = rotation;
+        this.scene.add(group);
     }
 
     createCheckpoints() {

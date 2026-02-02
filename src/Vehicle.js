@@ -141,27 +141,47 @@ export class Vehicle {
         this.mesh.position.copy(this.chassisBody.position);
         this.mesh.quaternion.copy(this.chassisBody.quaternion);
 
+        // Body Leaning (Supreme Juice)
+        const currentSpeed = this.chassisBody.velocity.length();
+
+        // Calculate lean based on angular velocity (turning)
+        const angularZ = this.chassisBody.angularVelocity.y;
+        const targetLean = -angularZ * 0.15 * Math.min(currentSpeed / 10, 1.0);
+        this.leanAmount = THREE.MathUtils.lerp(this.leanAmount || 0, targetLean, 0.1);
+
+        // Apply lean to the inner visual group
+        this.mesh.children.forEach(child => {
+            if (child.type === 'Mesh' || child.type === 'Group') {
+                child.rotation.z = this.leanAmount;
+            }
+        });
+
         for (let i = 0; i < this.vehicle.wheelInfos.length; i++) {
             this.vehicle.updateWheelTransform(i);
             const t = this.vehicle.wheelInfos[i].worldTransform;
             this.wheelVisuals[i].position.copy(t.position);
             this.wheelVisuals[i].quaternion.copy(t.quaternion);
-
-            // Add a bit of visual steer to the wheels themselves based on input
-            if (i < 2) {
-                // Front wheels often need extra visual steering adjustment depending on the mesh orientation
-            }
         }
 
-        // Emit particles
-        const speed = this.chassisBody.velocity.length();
-        if (speed > 1) {
+        // Emit particles & Tire Marks
+        if (currentSpeed > 1) {
             this.exhaustPoints.forEach(p => {
                 const worldPos = p.clone().applyQuaternion(this.chassisBody.quaternion).add(this.chassisBody.position);
                 const driftColor = this.isBoosting ? 0xff6600 : 0x888888;
                 const size = this.isBoosting ? 0.4 : 0.2;
                 this.particles.emit(worldPos, new THREE.Vector3(0, 1, 0), driftColor, size, 0.5);
             });
+
+            // Tire marks logic (rear wheels)
+            for (let i = 2; i < 4; i++) {
+                const wheel = this.vehicle.wheelInfos[i];
+                const t = wheel.worldTransform;
+
+                // If sliding or high torque
+                if (wheel.sideImpulse > 10 || (this.isBoosting && currentSpeed < 20)) {
+                    this.particles.emitTrail(new THREE.Vector3(t.position.x, 0, t.position.z));
+                }
+            }
         }
 
         // Nitro Regeneration
@@ -185,6 +205,15 @@ export class Vehicle {
         // Steering on front wheels
         this.vehicle.setSteeringValue(inputs.left ? maxSteerVal : (inputs.right ? -maxSteerVal : 0), 0);
         this.vehicle.setSteeringValue(inputs.left ? maxSteerVal : (inputs.right ? -maxSteerVal : 0), 1);
+
+        // Drift Logic: Reduce side friction when steering sharply at high speeds
+        const isTurning = inputs.left || inputs.right;
+        const currentSpeedKmh = this.chassisBody.velocity.length() * 3.6;
+        if (isTurning && currentSpeedKmh > 50) {
+            this.vehicle.wheelInfos.forEach(w => w.frictionSlip = 1.0); // Slippery
+        } else {
+            this.vehicle.wheelInfos.forEach(w => w.frictionSlip = 5.0); // Grippy
+        }
 
         // All-Wheel Drive (AWD) for better torque
         const force = inputs.forward ? engineForce : (inputs.backward ? -engineForce : 0);
