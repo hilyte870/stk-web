@@ -13,11 +13,69 @@ export class Vehicle {
         this.chassisBody.position.set(0, 4, 0);
         this.chassisBody.angularVelocity.set(0, 0, 0);
 
-        // Chassis Visual
-        const geometry = new THREE.BoxGeometry(2, 1, 4);
-        const material = new THREE.MeshStandardMaterial({ color: 0xff0000 });
-        this.mesh = new THREE.Mesh(geometry, material);
+        // Create Kart Visual Group
+        this.mesh = new THREE.Group();
         this.scene.add(this.mesh);
+
+        // Body Colors
+        const primaryColor = 0xcc0000;
+        const detailColor = 0x222222;
+
+        // Main Chassis Lower
+        const bodyLowerGeo = new THREE.BoxGeometry(1.8, 0.4, 3.8);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.3, metalness: 0.2 });
+        const bodyLower = new THREE.Mesh(bodyLowerGeo, bodyMat);
+        bodyLower.position.y = 0.2;
+        bodyLower.castShadow = true;
+        this.mesh.add(bodyLower);
+
+        // Cockpit Sides
+        const sideGeo = new THREE.BoxGeometry(0.2, 0.5, 1.5);
+        const sideL = new THREE.Mesh(sideGeo, bodyMat);
+        sideL.position.set(-0.8, 0.5, 0);
+        this.mesh.add(sideL);
+        const sideR = new THREE.Mesh(sideGeo, bodyMat);
+        sideR.position.set(0.8, 0.5, 0);
+        this.mesh.add(sideR);
+
+        // Seat
+        const seatGeo = new THREE.BoxGeometry(1.2, 0.8, 0.2);
+        const seatMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const seat = new THREE.Mesh(seatGeo, seatMat);
+        seat.position.set(0, 0.6, -0.4);
+        seat.rotation.x = -0.2;
+        this.mesh.add(seat);
+
+        // Spoiler
+        const spoilerSupportGeo = new THREE.BoxGeometry(0.1, 0.8, 0.1);
+        const supL = new THREE.Mesh(spoilerSupportGeo, seatMat);
+        supL.position.set(-0.6, 0.6, -1.6);
+        this.mesh.add(supL);
+        const supR = new THREE.Mesh(spoilerSupportGeo, seatMat);
+        supR.position.set(0.6, 0.6, -1.6);
+        this.mesh.add(supR);
+
+        const spoilerGeo = new THREE.BoxGeometry(2.0, 0.1, 0.8);
+        const spoiler = new THREE.Mesh(spoilerGeo, bodyMat);
+        spoiler.position.set(0, 1.0, -1.7);
+        spoiler.rotation.x = 0.1;
+        this.mesh.add(spoiler);
+
+        // Engine Block (Simplified)
+        const engineGeo = new THREE.BoxGeometry(1.0, 0.6, 0.8);
+        const engine = new THREE.Mesh(engineGeo, seatMat);
+        engine.position.set(0, 0.4, -1.0);
+        this.mesh.add(engine);
+
+        // Exhausts
+        const exhaustGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.4);
+        exhaustGeo.rotateX(Math.PI / 2);
+        const exhL = new THREE.Mesh(exhaustGeo, new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.8 }));
+        exhL.position.set(-0.3, 0.3, -1.7);
+        this.mesh.add(exhL);
+        const exhR = exhL.clone();
+        exhR.position.set(0.3, 0.3, -1.7);
+        this.mesh.add(exhR);
 
         // Vehicle
         this.vehicle = new CANNON.RaycastVehicle({
@@ -74,6 +132,11 @@ export class Vehicle {
             const t = this.vehicle.wheelInfos[i].worldTransform;
             this.wheelVisuals[i].position.copy(t.position);
             this.wheelVisuals[i].quaternion.copy(t.quaternion);
+
+            // Add a bit of visual steer to the wheels themselves based on input
+            if (i < 2) {
+                // Front wheels often need extra visual steering adjustment depending on the mesh orientation
+            }
         }
     }
 

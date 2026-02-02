@@ -16,9 +16,9 @@ export class Physics {
             this.wheelMaterial,
             this.groundMaterial,
             {
-                friction: 0.3,
-                restitution: 0,
-                contactEquationStiffness: 1000,
+                friction: 1.2, // Increased friction
+                restitution: 0.1,
+                contactEquationStiffness: 10000, // Stiffer contact
             }
         );
         this.world.addContactMaterial(wheelGroundContact);

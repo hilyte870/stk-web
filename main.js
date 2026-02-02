@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Physics } from './src/Physics.js';
 import { Vehicle } from './src/Vehicle.js';
 import { Track } from './src/Track.js';
@@ -7,10 +10,24 @@ class Game {
     constructor() {
         this.scene = new THREE.Scene();
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ReinhardToneMapping;
         document.getElementById('app').appendChild(this.renderer.domElement);
+
+        // Post-processing
+        this.composer = new EffectComposer(this.renderer);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+
+        this.bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.4, // strength
+            0.4, // radius
+            0.85 // threshold
+        );
+        this.composer.addPass(this.bloomPass);
 
         this.physics = new Physics();
         this.track = new Track(this.scene, this.physics);
@@ -26,6 +43,7 @@ class Game {
 
         this.clock = new THREE.Clock();
         this.speedElem = document.getElementById('speedometer');
+        this.timerElem = document.getElementById('timer');
         this.startTime = Date.now();
 
         window.addEventListener('keydown', (e) => this.handleKey(e, true));
@@ -50,35 +68,47 @@ class Game {
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.composer.setSize(window.innerWidth, window.innerHeight);
     }
 
     animate() {
         requestAnimationFrame(() => this.animate());
 
-        const dt = this.clock.getDelta();
+        const dt = Math.min(this.clock.getDelta(), 0.1);
         this.physics.update(dt);
         this.vehicle.applyInputs(this.inputs);
         this.vehicle.update();
 
-        // Follow Camera
+        // Speed Logic
+        const speedKmh = this.vehicle.chassisBody.velocity.length() * 3.6;
+
+        // 1. Follow Camera with FOV effect
+        const targetFOV = 75 + (speedKmh * 0.2);
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFOV, 0.1);
+        this.camera.updateProjectionMatrix();
+
         const carPos = this.vehicle.mesh.position;
         const carRot = this.vehicle.mesh.quaternion;
 
-        const offset = new THREE.Vector3(0, 5, -10);
+        const offset = new THREE.Vector3(0, 4, -8);
         offset.applyQuaternion(carRot);
-        this.camera.position.lerp(carPos.clone().add(offset), 0.1);
-        this.camera.lookAt(carPos);
 
-        // Update UI
-        const speed = Math.round(this.vehicle.chassisBody.velocity.length() * 3.6);
-        this.speedElem.innerText = `${speed} km/h`;
+        const idealPos = carPos.clone().add(offset);
+        this.camera.position.lerp(idealPos, 0.1);
+
+        const lookAtTarget = carPos.clone().add(new THREE.Vector3(0, 1, 0));
+        this.camera.lookAt(lookAtTarget);
+
+        // 2. UI Updates
+        this.speedElem.innerText = `${Math.round(speedKmh)} km/h`;
 
         const time = (Date.now() - this.startTime) / 1000;
         const mins = Math.floor(time / 60).toString().padStart(2, '0');
         const secs = (time % 60).toFixed(2).padStart(5, '0');
-        document.getElementById('timer').innerText = `${mins}:${secs}`;
+        this.timerElem.innerText = `${mins}:${secs}`;
 
-        this.renderer.render(this.scene, this.camera);
+        // 3. Render with effects
+        this.composer.render();
     }
 }
 
