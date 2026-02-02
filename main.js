@@ -54,14 +54,17 @@ class Game {
     }
 
     handleKey(e, isDown) {
-        switch (e.key.toLowerCase()) {
-            case 'w': case 'arrowup': this.inputs.forward = isDown; break;
-            case 's': case 'arrowdown': this.inputs.backward = isDown; break;
-            case 'a': case 'arrowleft': this.inputs.left = isDown; break;
-            case 'd': case 'arrowright': this.inputs.right = isDown; break;
-            case ' ': this.inputs.brake = isDown; break;
-            case 'r': if (isDown) this.vehicle.reset(); break;
-        }
+        const key = e.key.toLowerCase();
+
+        if (key === 'w' || key === 'arrowup') this.inputs.forward = isDown;
+        if (key === 's' || key === 'arrowdown') this.inputs.backward = isDown;
+        if (key === 'a' || key === 'arrowleft') this.inputs.left = isDown;
+        if (key === 'd' || key === 'arrowright') this.inputs.right = isDown;
+        if (key === ' ' || key === 'spacebar') this.inputs.brake = isDown;
+        if (key === 'r' && isDown) this.vehicle.reset();
+
+        // Debug log to help identify if keys are working
+        if (isDown) console.log(`Key pressed: ${key} | Forward: ${this.inputs.forward}`);
     }
 
     onResize() {

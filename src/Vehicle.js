@@ -141,17 +141,20 @@ export class Vehicle {
     }
 
     applyInputs(inputs) {
-        const engineForce = 1500;
+        const engineForce = 8000; // Signficantly increased force
         const maxSteerVal = 0.5;
-        const brakeForce = 100;
+        const brakeForce = 150;
 
-        // Front wheels steering
+        // Steering on front wheels
         this.vehicle.setSteeringValue(inputs.left ? maxSteerVal : (inputs.right ? -maxSteerVal : 0), 0);
         this.vehicle.setSteeringValue(inputs.left ? maxSteerVal : (inputs.right ? -maxSteerVal : 0), 1);
 
-        // Rear wheels engine
-        this.vehicle.applyEngineForce(inputs.forward ? engineForce : (inputs.backward ? -engineForce : 0), 2);
-        this.vehicle.applyEngineForce(inputs.forward ? engineForce : (inputs.backward ? -engineForce : 0), 3);
+        // All-Wheel Drive (AWD) for better torque
+        const force = inputs.forward ? engineForce : (inputs.backward ? -engineForce : 0);
+        this.vehicle.applyEngineForce(force, 0);
+        this.vehicle.applyEngineForce(force, 1);
+        this.vehicle.applyEngineForce(force, 2);
+        this.vehicle.applyEngineForce(force, 3);
 
         if (inputs.brake) {
             this.vehicle.setBrake(brakeForce, 0);
