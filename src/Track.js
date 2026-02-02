@@ -5,6 +5,7 @@ export class Track {
     constructor(scene, physics) {
         this.scene = scene;
         this.physics = physics;
+        this.checkpoints = [];
 
         // Environment
         this.scene.background = new THREE.Color(0x87ceeb);
@@ -28,6 +29,7 @@ export class Track {
         this.createCircuit();
         this.addDecorations();
         this.setupLights();
+        this.createCheckpoints();
     }
 
     createCircuit() {
@@ -35,7 +37,6 @@ export class Track {
         const width = 14;
         const segments = 128;
 
-        // Track Visual
         const trackGeo = new THREE.RingGeometry(radius - width / 2, radius + width / 2, segments);
         const trackMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.8 });
         const trackMesh = new THREE.Mesh(trackGeo, trackMat);
@@ -55,6 +56,30 @@ export class Track {
 
             this.createCurbSegment(xInner, zInner, angle, i % 2 === 0);
             this.createCurbSegment(xOuter, zOuter, angle, i % 2 === 0);
+        }
+
+        // Start Line
+        const startGeo = new THREE.PlaneGeometry(width, 2);
+        const startMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 });
+        const startLine = new THREE.Mesh(startGeo, startMat);
+        startLine.rotation.x = -Math.PI / 2;
+        startLine.position.set(radius, 0.1, 0);
+        this.scene.add(startLine);
+    }
+
+    createCheckpoints() {
+        const radius = 60;
+        const width = 14;
+        // 4 checkpoints around the track
+        for (let i = 0; i < 4; i++) {
+            const angle = (i / 4) * Math.PI * 2;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+
+            this.checkpoints.push({
+                pos: new THREE.Vector3(x, 0, z),
+                radius: width
+            });
         }
     }
 

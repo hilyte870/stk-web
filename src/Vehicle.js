@@ -2,9 +2,21 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 
 export class Vehicle {
-    constructor(scene, physics) {
+    constructor(scene, physics, particles) {
         this.scene = scene;
         this.physics = physics;
+        this.particles = particles;
+
+        // Nitro
+        this.nitro = 100;
+        this.maxNitro = 100;
+        this.isBoosting = false;
+
+        // Visual exhaust points
+        this.exhaustPoints = [
+            new THREE.Vector3(-0.3, 0.3, -1.8),
+            new THREE.Vector3(0.3, 0.3, -1.8)
+        ];
 
         // Car Body
         const chassisShape = new CANNON.Box(new CANNON.Vec3(1, 0.5, 2));
@@ -12,6 +24,8 @@ export class Vehicle {
         this.chassisBody.addShape(chassisShape);
         this.chassisBody.position.set(0, 4, 0);
         this.chassisBody.angularVelocity.set(0, 0, 0);
+        this.chassisBody.linearDamping = 0.5; // Better control
+        this.chassisBody.angularDamping = 0.5;
 
         // Create Kart Visual Group
         this.mesh = new THREE.Group();
@@ -86,7 +100,7 @@ export class Vehicle {
         const options = {
             radius: 0.5,
             directionLocal: new CANNON.Vec3(0, -1, 0),
-            suspensionStiffness: 30,
+            suspensionStiffness: 35,
             suspensionRestLength: 0.3,
             frictionSlip: 5,
             dampingRelaxation: 2.3,
@@ -123,7 +137,7 @@ export class Vehicle {
         this.vehicle.addToWorld(this.physics.world);
     }
 
-    update() {
+    update(dt) {
         this.mesh.position.copy(this.chassisBody.position);
         this.mesh.quaternion.copy(this.chassisBody.quaternion);
 
@@ -138,12 +152,35 @@ export class Vehicle {
                 // Front wheels often need extra visual steering adjustment depending on the mesh orientation
             }
         }
+
+        // Emit particles
+        const speed = this.chassisBody.velocity.length();
+        if (speed > 1) {
+            this.exhaustPoints.forEach(p => {
+                const worldPos = p.clone().applyQuaternion(this.chassisBody.quaternion).add(this.chassisBody.position);
+                const driftColor = this.isBoosting ? 0xff6600 : 0x888888;
+                const size = this.isBoosting ? 0.4 : 0.2;
+                this.particles.emit(worldPos, new THREE.Vector3(0, 1, 0), driftColor, size, 0.5);
+            });
+        }
+
+        // Nitro Regeneration
+        if (!this.isBoosting && this.nitro < this.maxNitro) {
+            this.nitro += dt * 5;
+        }
     }
 
-    applyInputs(inputs) {
-        const engineForce = 8000; // Signficantly increased force
+    applyInputs(inputs, dt) {
+        let engineForce = 8000; // Signficantly increased force
         const maxSteerVal = 0.5;
         const brakeForce = 150;
+
+        // Nitro Logic
+        this.isBoosting = inputs.nitro && this.nitro > 0;
+        if (this.isBoosting) {
+            engineForce *= 2.5;
+            this.nitro -= dt * 30;
+        }
 
         // Steering on front wheels
         this.vehicle.setSteeringValue(inputs.left ? maxSteerVal : (inputs.right ? -maxSteerVal : 0), 0);
@@ -151,21 +188,12 @@ export class Vehicle {
 
         // All-Wheel Drive (AWD) for better torque
         const force = inputs.forward ? engineForce : (inputs.backward ? -engineForce : 0);
-        this.vehicle.applyEngineForce(force, 0);
-        this.vehicle.applyEngineForce(force, 1);
-        this.vehicle.applyEngineForce(force, 2);
-        this.vehicle.applyEngineForce(force, 3);
+        for (let i = 0; i < 4; i++) this.vehicle.applyEngineForce(force, i);
 
         if (inputs.brake) {
-            this.vehicle.setBrake(brakeForce, 0);
-            this.vehicle.setBrake(brakeForce, 1);
-            this.vehicle.setBrake(brakeForce, 2);
-            this.vehicle.setBrake(brakeForce, 3);
+            for (let i = 0; i < 4; i++) this.vehicle.setBrake(brakeForce, i);
         } else {
-            this.vehicle.setBrake(0, 0);
-            this.vehicle.setBrake(0, 1);
-            this.vehicle.setBrake(0, 2);
-            this.vehicle.setBrake(0, 3);
+            for (let i = 0; i < 4; i++) this.vehicle.setBrake(0, i);
         }
     }
 

@@ -11,9 +11,18 @@
 <body>
     <div id="app"></div>
     <div id="ui">
-        <div id="speedometer">0 km/h</div>
-        <div id="timer">00:00.00</div>
-        <div id="controls-hint">WASD / Arrows to Drive | R to Reset</div>
+        <div id="top-ui">
+            <div id="timer">LAP 1 - 00:00.00</div>
+            <div id="best-lap">BEST: --:--.--</div>
+        </div>
+        <div id="bottom-ui">
+            <div id="nitro-container">
+                <div id="nitro-bar"></div>
+                <div id="nitro-label">NITRO (SHIFT)</div>
+            </div>
+            <div id="speedometer">0 km/h</div>
+        </div>
+        <div id="controls-hint">WASD / Arrows to Drive | SHIFT: Nitro | R: Reset</div>
     </div>
     <script type="module" src="./main.js"></script>
 </body>
